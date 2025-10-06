@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Adventure Game</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        #game-container {
+            background-color: white;
+            border: 2px solid #333;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+        }
+        #game-output {
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-bottom: 15px;
+            background-color: #000;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+        }
+        #input-container {
+            display: flex;
+            gap: 10px;
+        }
+        #player-input {
+            flex-grow: 1;
+            padding: 8px;
+            font-family: 'Courier New', monospace;
+        }
+        button {
+            padding: 8px 15px;
+            font-family: 'Courier New', monospace;
+        }
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #eee;
+            border: 1px solid #ccc;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <h1>Adventure Dungeon</h1>
+        
+        <div class="status-bar">
+            <div>Health: <span id="health">100</span></div>
+            <div>Gold: <span id="gold">50</span></div>
+            <div>Inventory: <span id="inventory">Empty</span></div>
+        </div>
+        
+        <div id="game-output"></div>
+        
+        <div id="input-container">
+            <input type="text" id="player-input" placeholder="Enter command...">
+            <button id="submit-btn">Submit</button>
+        </div>
+    </div>
+
+    <script>
+        class SimpleGame {
+            constructor() {
+                this.health = 100;
+                this.gold = 50;
+                this.inventory = [];
+                this.currentRoom = 'start';
+                this.gameOver = false;
+                
+                this.output = document.getElementById('game-output');
+                this.healthDisplay = document.getElementById('health');
+                this.goldDisplay = document.getElementById('gold');
+                this.inventoryDisplay = document.getElementById('inventory');
+                this.playerInput = document.getElementById('player-input');
+                this.submitBtn = document.getElementById('submit-btn');
+                
+                this.setupEventListeners();
+                this.startGame();
+            }
+            
+            setupEventListeners() {
+                this.submitBtn.addEventListener('click', () => this.processInput());
+                this.playerInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.processInput();
+                    }
+                });
+            }
+            
+            startGame() {
+                this.printLine("Welcome to the Adventure Dungeon!");
+                this.printLine("You are standing at the entrance of a mysterious dungeon.");
+                this.printLine("Your goal is to find the treasure and escape safely.");
+                this.printLine("");
+                this.describeRoom();
+            }
+            
+            printLine(text) {
+                this.output.innerHTML += text + "<br>";
+                this.output.scrollTop = this.output.scrollHeight;
+            }
+            
+            describeRoom() {
+                this.printLine("");
+                
+                if (this.currentRoom === 'start') {
+                    this.printLine("You are at the entrance. You can:");
+                    this.printLine("1. Enter the dark hallway");
+                    this.printLine("2. Look around");
+                    this.printLine("Type '1' or '2' to make your choice.");
+                } 
+                else if (this.currentRoom === 'hallway') {
+                    this.printLine("You are in a dark hallway. You can:");
+                    this.printLine("1. Go deeper to explore");
+                    this.printLine("2. Go back to entrance");
+                    this.printLine("Type '1' or '2' to make your choice.");
+                }
+                else if (this.currentRoom === 'treasure_room') {
+                    this.printLine("You found a treasure room!");
+                    const treasureAmount = Math.floor(Math.random() * 31) + 20;
+                    this.gold += treasureAmount;
+                    this.updateDisplays();
+                    this.printLine(`You found ${treasureAmount} gold coins!`);
+                    
+                    // Random chance to find special item
+                    if (Math.random() < 0.5) {
+                        const specialItems = ["Magic Ring", "Health Potion", "Ancient Amulet"];
+                        const foundItem = specialItems[Math.floor(Math.random() * specialItems.length)];
+                        this.inventory.push(foundItem);
+                        this.updateDisplays();
+                        this.printLine(`You also found a ${foundItem}!`);
+                    }
+                    
+                    this.printLine("You can:");
+                    this.printLine("1. Go back to hallway");
+                    this.printLine("2. Search for more treasure");
+                    this.printLine("Type '1' or '2' to make your choice.");
+                }
+                else if (this.currentRoom === 'monster_room') {
+                    this.printLine("A monster attacks you!");
+                    this.monsterHealth = Math.floor(Math.random() * 21) + 20;
+                    this.monsterDamage = Math.floor(Math.random() * 16) + 10;
+                    this.combat();
+                }
+            }
+            
+            combat() {
+                this.printLine(`Monster Health: ${this.monsterHealth}`);
+                this.printLine("You can:");
+                this.printLine("1. Attack");
+                this.printLine("2. Run away");
+                this.printLine("Type '1' or '2' to make your choice.");
+            }
+            
+            processCombatChoice(choice) {
+                if (choice === '1') {
+                    // Player attacks
+                    let playerDamage;
+                    if (this.inventory.includes("Rusty Sword")) {
+                        playerDamage = Math.floor(Math.random() * 16) + 10;
+                    } else {
+                        playerDamage = Math.floor(Math.random() * 11) + 5;
+                    }
+                    this.monsterHealth -= playerDamage;
+                    this.printLine(`You deal ${playerDamage} damage to the monster!`);
+                    
+                    // Monster attacks back if still alive
+                    if (this.monsterHealth > 0) {
+                        this.health -= this.monsterDamage;
+                        this.printLine(`The monster attacks you for ${this.monsterDamage} damage!`);
+                        this.updateDisplays();
+                        if (this.health <= 0) {
+                            this.printLine("You were defeated by the monster! Game over!");
+                            this.gameOver = true;
+                        }
+                    } else {
+                        this.printLine("You defeated the monster!");
+                        const goldReward = Math.floor(Math.random() * 16) + 15;
+                        this.gold += goldReward;
+                        this.updateDisplays();
+                        this.printLine(`You found ${goldReward} gold coins from the monster!`);
+                        this.currentRoom = 'hallway';
+                        this.describeRoom();
+                    }
+                } else if (choice === '2') {
+                    // 70% chance to successfully run
+                    if (Math.random() < 0.7) {
+                        this.printLine("You successfully escaped!");
+                        this.currentRoom = 'hallway';
+                        this.describeRoom();
+                    } else {
+                        this.health -= this.monsterDamage;
+                        this.printLine(`Failed to escape! The monster attacks you for ${this.monsterDamage} damage!`);
+                        this.updateDisplays();
+                        if (this.health <= 0) {
+                            this.printLine("You were defeated by the monster! Game over!");
+                            this.gameOver = true;
+                        }
+                    }
+                } else {
+                    this.printLine("Invalid choice. Please enter 1 or 2.");
+                }
+            }
+            
+            processInput() {
+                const input = this.playerInput.value.trim();
+                if (!input || this.gameOver) {
+                    this.playerInput.value = '';
+                    return;
+                }
+                
+                this.printLine("> " + input);
+                
+                if (this.currentRoom === 'monster_room' && !this.gameOver) {
+                    this.processCombatChoice(input);
+                } else {
+                    this.processRoomInput(input);
+                }
+                
+                if (!this.gameOver) {
+                    this.updateDisplays();
+                }
+                
+                this.playerInput.value = '';
+            }
+            
+            processRoomInput(input) {
+                if (this.currentRoom === 'start') {
+                    if (input === '1') {
+                        this.currentRoom = 'hallway';
+                        this.describeRoom();
+                    } else if (input === '2') {
+                        if (!this.inventory.includes("Rusty Sword")) {
+                            this.inventory.push("Rusty Sword");
+                            this.printLine("You find a rusty sword on the ground.");
+                            this.printLine("Rusty Sword added to inventory!");
+                            this.updateDisplays();
+                        } else {
+                            this.printLine("You don't find anything else here.");
+                        }
+                    } else {
+                        this.printLine("Invalid choice. Please enter 1 or 2.");
+                    }
+                } 
+                else if (this.currentRoom === 'hallway') {
+                    if (input === '1') {
+                        // Random chance to encounter monster or find treasure room
+                        if (Math.random() < 0.5) {
+                            this.currentRoom = 'monster_room';
+                            this.describeRoom(); // This will start combat
+                        } else {
+                            this.currentRoom = 'treasure_room';
+                            this.describeRoom();
+                        }
+                    } else if (input === '2') {
+                        this.currentRoom = 'start';
+                        this.describeRoom();
+                    } else {
+                        this.printLine("Invalid choice. Please enter 1 or 2.");
+                    }
+                }
+                else if (this.currentRoom === 'treasure_room') {
+                    if (input === '1') {
+                        this.currentRoom = 'hallway';
+                        this.describeRoom();
+                    } else if (input === '2') {
+                        // Risk of encountering monster when searching more
+                        if (Math.random() < 0.33) { // 1 in 3 chance
+                            this.printLine("You triggered a trap!");
+                            const damage = Math.floor(Math.random() * 11) + 10;
+                            this.health -= damage;
+                            this.printLine(`You took ${damage} damage!`);
+                            this.updateDisplays();
+                            if (this.health <= 0) {
+                                this.printLine("You died! Game over!");
+                                this.gameOver = true;
+                            }
+                        } else {
+                            const extraGold = Math.floor(Math.random() * 11) + 5;
+                            this.gold += extraGold;
+                            this.updateDisplays();
+                            this.printLine(`Lucky you! You found an extra ${extraGold} gold coins!`);
+                        }
+                    } else {
+                        this.printLine("Invalid choice. Please enter 1 or 2.");
+                    }
+                }
+            }
+            
+            updateDisplays() {
+                this.healthDisplay.textContent = this.health;
+                this.goldDisplay.textContent = this.gold;
+                this.inventoryDisplay.textContent = this.inventory.length > 0 ? 
+                    this.inventory.join(", ") : "Empty";
+            }
+        }
+
+        // Start the game when the page loads
+        window.onload = function() {
+            new SimpleGame();
+        };
+    </script>
+</body>
+</html>
